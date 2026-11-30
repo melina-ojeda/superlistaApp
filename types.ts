@@ -5,12 +5,30 @@ export type RootStackParamList = {
   CreateItem: undefined;
 };
 
+export interface ItemLocation {
+  latitude: number;
+  longitude: number;
+  address?: string;
+}
+
+export interface ItemContact {
+  id?: string;
+  name: string;
+  phone?: string;
+}
+
 export interface GroceryItem {
   id: string;
   name: string;
   completed: boolean;
   createdAt: number;
+  imageUri?: string; // foto del producto
+  location?: ItemLocation; // comercio donde comprarlo
+  contact?: ItemContact; // proveedor
+  calendarEventId?: string; // recordatorio en el calendario
 }
+
+export type NewGroceryItem = Omit<GroceryItem, 'id' | 'completed' | 'createdAt'>;
 
 export type PermissionStatus = 'idle' | 'granted' | 'denied' | 'loading';
 
