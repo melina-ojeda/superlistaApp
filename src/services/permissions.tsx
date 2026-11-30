@@ -16,9 +16,11 @@ interface PermissionFns {
  */
 export async function ensurePermission(fns: PermissionFns, resource: string): Promise<boolean> {
     let permission = await fns.get();
+    console.log(`[Permisos] ${resource} (inicial):`, permission);
 
-    if (permission.status !== 'granted' && permission.canAskAgain) {
+    if (permission.status !== 'granted') {
         permission = await fns.request();
+        console.log(`[Permisos] ${resource} (tras pedir):`, permission);
     }
 
     if (permission.status === 'granted') return true;
@@ -26,8 +28,8 @@ export async function ensurePermission(fns: PermissionFns, resource: string): Pr
     Alert.alert(
         `Permiso de ${resource} denegado`,
         permission.canAskAgain
-            ? `Necesitamos acceso a ${resource} para usar esta función. Probá de nuevo y aceptá el permiso.`
-            : `El permiso de ${resource} fue rechazado. Habilitalo manualmente desde los Ajustes del dispositivo.`,
+            ? `Necesitamos acceso a ${resource} para usar esta función. Tocá "Tomar foto" de nuevo y aceptá el permiso.`
+            : `El permiso de ${resource} está bloqueado. Abrí Ajustes > Permisos y elegí "Permitir solo mientras se usa la app".`,
         [
             { text: 'Cancelar', style: 'cancel' },
             { text: 'Abrir ajustes', onPress: () => Linking.openSettings() },
