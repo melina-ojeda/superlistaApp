@@ -1,6 +1,6 @@
 /* eslint-disable import/no-unresolved */
 /* eslint-disable import/namespace */
-import * as Calendar from 'expo-calendar';
+import * as Calendar from 'expo-calendar/legacy';
 import * as Contacts from 'expo-contacts/legacy';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as ImagePicker from 'expo-image-picker';
@@ -11,7 +11,6 @@ import { ensurePermission } from './permissions';
 
 // ── Imagen (cámara / galería) ───────────────────────────────────────────────
 async function persistImage(uri: string): Promise<string> {
-    // La URI de la cámara vive en caché y puede borrarse: la copiamos a un lugar estable.
     try {
         if (!FileSystem.documentDirectory) return uri;
         const dest = `${FileSystem.documentDirectory}item-${Date.now()}.jpg`;
@@ -25,7 +24,8 @@ async function persistImage(uri: string): Promise<string> {
 export async function takePhoto(): Promise<string | null> {
     const ok = await ensurePermission(
         { get: ImagePicker.getCameraPermissionsAsync, request: ImagePicker.requestCameraPermissionsAsync },
-        'la cámara'
+        'la cámara',
+        'Podés elegir una foto desde la galería.'
     );
     if (!ok) return null;
     const res = await ImagePicker.launchCameraAsync({ quality: 0.7, allowsEditing: true, aspect: [1, 1] });
@@ -38,7 +38,8 @@ export async function pickFromGallery(): Promise<string | null> {
             get: ImagePicker.getMediaLibraryPermissionsAsync,
             request: ImagePicker.requestMediaLibraryPermissionsAsync,
         },
-        'la galería'
+        'la galería',
+        'Podés sacar una foto con la cámara.'
     );
     if (!ok) return null;
     const res = await ImagePicker.launchImageLibraryAsync({
@@ -54,7 +55,8 @@ export async function pickFromGallery(): Promise<string | null> {
 export async function getCurrentPlace(): Promise<ItemLocation | null> {
     const ok = await ensurePermission(
         { get: Location.getForegroundPermissionsAsync, request: Location.requestForegroundPermissionsAsync },
-        'la ubicación'
+        'la ubicación',
+        'Podés guardar el producto sin indicar el comercio.'
     );
     if (!ok) return null;
 
@@ -70,7 +72,7 @@ export async function getCurrentPlace(): Promise<ItemLocation | null> {
                     .join(', ');
             }
         } catch {
-            // sin dirección aproximada: mostramos solo coordenadas
+            // sin dirección aproximada: coordenadas
         }
         return { latitude, longitude, address };
     } catch {
@@ -81,16 +83,23 @@ export async function getCurrentPlace(): Promise<ItemLocation | null> {
 
 // ── Contactos ───────────────────────────────────────────────────────────────
 export async function pickContact(): Promise<ItemContact | null> {
-    const ok = await ensurePermission(
-        { get: Contacts.getPermissionsAsync, request: Contacts.requestPermissionsAsync },
-        'los contactos'
-    );
-    if (!ok) return null;
+    try {
+        const ok = await ensurePermission(
+            { get: Contacts.getPermissionsAsync, request: Contacts.requestPermissionsAsync },
+            'los contactos',
+            'Podés guardar el producto sin proveedor.'
+        );
+        if (!ok) return null;
 
-    const c = await Contacts.presentContactPickerAsync();
-    if (!c) return null;
-    const name = c.name || [c.firstName, c.lastName].filter(Boolean).join(' ') || 'Sin nombre';
-    return { id: c.id, name, phone: c.phoneNumbers?.[0]?.number };
+        const c = await Contacts.presentContactPickerAsync();
+        if (!c) return null;
+        const name = c.name || [c.firstName, c.lastName].filter(Boolean).join(' ') || 'Sin nombre';
+        return { id: c.id, name, phone: c.phoneNumbers?.[0]?.number };
+    } catch (e: any) {
+        console.log('[Contactos] error:', e);
+        Alert.alert('No pudimos abrir tus contactos', 'Probá de nuevo en unos segundos.');
+        return null;
+    }
 }
 
 // ── Calendario ──────────────────────────────────────────────────────────────
@@ -99,19 +108,21 @@ export async function createShoppingEvent(
     startDate: Date,
     notes?: string
 ): Promise<string | null> {
-    const ok = await ensurePermission(
-        { get: Calendar.getCalendarPermissionsAsync, request: Calendar.requestCalendarPermissionsAsync },
-        'el calendario'
-    );
-    if (!ok) return null;
-
     try {
+        const ok = await ensurePermission(
+            { get: Calendar.getCalendarPermissionsAsync, request: Calendar.requestCalendarPermissionsAsync },
+            'el calendario',
+            'El producto se guardará sin recordatorio en el calendario.'
+        );
+        if (!ok) return null;
+
         const calendars = await Calendar.getCalendarsAsync(Calendar.EntityTypes.EVENT);
         const target = calendars.find((c) => c.allowsModifications);
         if (!target) {
             Alert.alert('Sin calendario', 'No hay un calendario editable en el dispositivo.');
             return null;
         }
+
         return await Calendar.createEventAsync(target.id, {
             title: `🛒 Comprar: ${title}`,
             startDate,
@@ -119,7 +130,8 @@ export async function createShoppingEvent(
             notes,
             alarms: [{ relativeOffset: -10 }],
         });
-    } catch {
+    } catch (e) {
+        console.log('[Calendario] error:', e);
         Alert.alert('Error', 'No se pudo crear el evento en el calendario.');
         return null;
     }

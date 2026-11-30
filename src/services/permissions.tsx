@@ -10,11 +10,11 @@ interface PermissionFns {
     request: () => Promise<PermissionResponseLike>;
 }
 
-/**
- * Maneja los 3 estados: concedido, pendiente (undetermined -> se solicita)
- * y denegado (mensaje claro + acceso a Ajustes).
- */
-export async function ensurePermission(fns: PermissionFns, resource: string): Promise<boolean> {
+export async function ensurePermission(
+    fns: PermissionFns,
+    resource: string,
+    fallbackHint?: string
+): Promise<boolean> {
     let permission = await fns.get();
     console.log(`[Permisos] ${resource} (inicial):`, permission);
 
@@ -25,15 +25,25 @@ export async function ensurePermission(fns: PermissionFns, resource: string): Pr
 
     if (permission.status === 'granted') return true;
 
-    Alert.alert(
-        `Permiso de ${resource} denegado`,
-        permission.canAskAgain
-            ? `Necesitamos acceso a ${resource} para usar esta función. Tocá "Tomar foto" de nuevo y aceptá el permiso.`
-            : `El permiso de ${resource} está bloqueado. Abrí Ajustes > Permisos y elegí "Permitir solo mientras se usa la app".`,
-        [
-            { text: 'Cancelar', style: 'cancel' },
-            { text: 'Abrir ajustes', onPress: () => Linking.openSettings() },
-        ]
-    );
+    const hint = fallbackHint ? `\n\n${fallbackHint}` : '';
+
+    if (permission.canAskAgain) {
+        // Denegado, pero se puede volver a pedir
+        Alert.alert(
+            `Sin acceso a ${resource}`,
+            `No diste el permiso. Podés volver a intentarlo cuando quieras.${hint}`,
+            [{ text: 'Entendido', style: 'cancel' }]
+        );
+    } else {
+        // Bloqueado: solo se arregla desde Ajustes
+        Alert.alert(
+            `Permiso de ${resource} bloqueado`,
+            `Para usar esta función habilitalo en Ajustes > Permisos.${hint}`,
+            [
+                { text: 'Ahora no', style: 'cancel' },
+                { text: 'Abrir ajustes', onPress: () => Linking.openSettings() },
+            ]
+        );
+    }
     return false;
 }
