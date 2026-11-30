@@ -1,6 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Device from 'expo-device';
-import type { EventSubscription } from 'expo-modules-core';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Linking, Platform } from 'react-native';
 
@@ -40,9 +39,7 @@ export function useNotifications(): UseNotificationsReturn {
   const [, setReminders] = useState<Reminder[]>([]);
   const [permissionStatus, setPermissionStatus] = useState<PermissionStatus>('idle');
   const [loading, setLoading] = useState<boolean>(true);
-
-  const notificationListener = useRef<EventSubscription | null>(null);
-
+  const notificationListener = useRef<any>(null);
   const persistReminders = useCallback(async (list: Reminder[]) => {
     try {
       await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(list));
@@ -67,7 +64,8 @@ export function useNotifications(): UseNotificationsReturn {
           lightColor: '#8A2BE2',
           sound: 'default',
         });
-      } catch (err) {
+      } catch (error) {
+        console.error('[Reminders] Error configurando el canal de notificaciones:', error);
       }
     }
 
