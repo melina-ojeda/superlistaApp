@@ -58,7 +58,7 @@ export default function HomeScreen({ navigation }: any) {
         contentContainerStyle={styles.listContent}
         ListEmptyComponent={<Text style={styles.emptyText}>Presiona &apos;+&apos; para agregar un producto</Text>}
         renderItem={({ item }) => (
-          <Card style={styles.card}>
+          <Card style={styles.card} onPress={() => navigation.navigate('ItemDetail', { itemId: item.id })}>
             <View style={styles.row}>
               <Checkbox
                 status={item.completed ? 'checked' : 'unchecked'}

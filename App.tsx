@@ -3,7 +3,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Provider as PaperProvider } from 'react-native-paper';
 
 import CreateItemScreen from '@/screens/CreateItemScreen';
-import { ItemDetailScreen } from '../screens/ItemDetailScreen';
+import ItemDetailScreen from '@/screens/ItemDetailScreen';
 import HomeScreen from './src/screens/HomeScreen';
 import LoginScreen from './src/screens/LoginScreen';
 import RegistryScreen from './src/screens/RegistryScreen';
