@@ -3,6 +3,7 @@ export type RootStackParamList = {
   Registry: undefined;
   Home: undefined;
   CreateItem: undefined;
+  ItemDetail: { itemId: string };
 };
 
 export interface ItemLocation {
